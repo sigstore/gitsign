@@ -21,12 +21,12 @@ require (
 	github.com/patrickmn/go-cache v2.1.0+incompatible
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c
 	github.com/secure-systems-lab/go-securesystemslib v0.11.1
-	github.com/sigstore/cosign/v3 v3.1.4
-	github.com/sigstore/fulcio v1.10.1
-	github.com/sigstore/protobuf-specs v0.5.2
-	github.com/sigstore/rekor v1.6.3
+	github.com/sigstore/cosign/v3 v3.1.6
+	github.com/sigstore/fulcio v1.10.2
+	github.com/sigstore/protobuf-specs v0.5.3-0.20261112181914-a84bc5ff572a
+	github.com/sigstore/rekor v1.6.5
 	github.com/sigstore/sigstore v1.11.4
-	github.com/sigstore/sigstore-go v1.4.0
+	github.com/sigstore/sigstore-go v1.4.1
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	golang.org/x/crypto/openpgp v0.1.0-deprecated
@@ -38,7 +38,7 @@ require (
 require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.11-20260709200747-435963d16310.1 // indirect
 	cloud.google.com/go v0.123.0 // indirect
-	cloud.google.com/go/auth v0.24.1-0.20261001053825-dbc26066f70a // indirect
+	cloud.google.com/go/auth v0.24.1 // indirect
 	cloud.google.com/go/auth/oauth2adapt v0.3.1 // indirect
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect
 	cloud.google.com/go/iam v1.15.0 // indirect
@@ -217,7 +217,7 @@ require (
 	github.com/sassoftware/relic/v8 v8.2.0 // indirect
 	github.com/sergi/go-diff v1.4.0 // indirect
 	github.com/shibumi/go-pathspec v1.3.0 // indirect
-	github.com/sigstore/rekor-tiles/v2 v2.4.0 // indirect
+	github.com/sigstore/rekor-tiles/v2 v2.4.2 // indirect
 	github.com/sigstore/sigstore/pkg/signature/kms/aws v1.11.4 // indirect
 	github.com/sigstore/sigstore/pkg/signature/kms/azure v1.11.4 // indirect
 	github.com/sigstore/sigstore/pkg/signature/kms/gcp v1.11.4 // indirect
