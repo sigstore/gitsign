@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/99designs/keyring v1.2.2
 	github.com/coreos/go-oidc/v3 v3.22.0
-	github.com/coreos/go-systemd/v22 v22.7.0
+	github.com/coreos/go-systemd/v22 v22.8.0
 	github.com/danieljoos/wincred v1.2.3
 	github.com/github/smimesign v0.2.0
 	github.com/go-git/go-billy/v5 v5.9.2
