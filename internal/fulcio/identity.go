@@ -283,7 +283,15 @@ func (f *IdentityFactory) tokenGetter(ctx context.Context, cfg *config.Config) (
 		// port forward, or localhost callback. Useful on remote/headless dev
 		// hosts where the interactive flow can't open a browser locally.
 		fmt.Fprintln(f.out, "using device authorization flow") // nolint:errcheck
-		authFlow = oauthflow.NewDeviceFlowTokenGetterForIssuer(cfg.Issuer)
+		device := oauthflow.NewDeviceFlowTokenGetterForIssuer(cfg.Issuer)
+		// The getter prints the verification code and URL to stdout by
+		// default. Under git, stdout is where the signature is read from, so
+		// the prompt would never reach the user. Print it where the rest of
+		// the flow's output goes.
+		device.MessagePrinter = func(s string) {
+			fmt.Fprintln(f.out, s) // nolint:errcheck
+		}
+		authFlow = device
 	case cfg.TokenProvider != "" && cfg.TokenProvider != "interactive":
 		fmt.Fprintln(f.out, "using token provider", cfg.TokenProvider) // nolint:errcheck
 

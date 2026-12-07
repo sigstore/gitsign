@@ -16,10 +16,43 @@
 package fulcio
 
 import (
+	"bytes"
+	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/sigstore/gitsign/internal/config"
+	"github.com/sigstore/sigstore/pkg/oauthflow"
 )
+
+// The device flow must print its prompt to the factory's output, never to
+// stdout: under git, stdout carries the signature.
+func TestTokenGetter_DeviceFlowPrintsToOutput(t *testing.T) {
+	out := new(bytes.Buffer)
+	f := NewIdentityFactory(strings.NewReader(""), out)
+
+	getter, err := f.tokenGetter(context.Background(), &config.Config{
+		TokenProvider: "device",
+		Issuer:        "https://issuer.example.com",
+	})
+	if err != nil {
+		t.Fatalf("tokenGetter: %v", err)
+	}
+	device, ok := getter.(*oauthflow.DeviceFlowTokenGetter)
+	if !ok {
+		t.Fatalf("expected a device flow token getter, got %T", getter)
+	}
+	if device.Issuer != "https://issuer.example.com" {
+		t.Errorf("unexpected issuer %q", device.Issuer)
+	}
+
+	const prompt = "Enter the verification code ABCD-EFGH in your browser"
+	device.MessagePrinter(prompt)
+	if !strings.Contains(out.String(), prompt+"\n") {
+		t.Errorf("expected the prompt in the factory output, got %q", out.String())
+	}
+}
 
 func TestRenderURLOpenerCommand(t *testing.T) {
 	const url = "https://oauth2.sigstore.dev/auth?code=abc123"
