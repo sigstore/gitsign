@@ -45,7 +45,8 @@ func (o *options) AddFlags(cmd *cobra.Command) {
 func (o *options) Run(_ io.Writer, args []string) error {
 	ctx := context.Background()
 	repo, err := gogit.PlainOpenWithOptions(".", &gogit.PlainOpenOptions{
-		DetectDotGit: true,
+		DetectDotGit:          true,
+		EnableDotGitCommonDir: true,
 	})
 	if err != nil {
 		return err
