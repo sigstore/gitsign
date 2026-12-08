@@ -17,12 +17,14 @@ package verify
 import (
 	"errors"
 	"io"
+	"strings"
 	"testing"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	cosignopts "github.com/sigstore/cosign/v3/cmd/cosign/cli/options"
 	"github.com/sigstore/gitsign/pkg/git"
+	"github.com/spf13/cobra"
 )
 
 // TestRun_RejectsUnsupportedSignatureType confirms the sentinel is wrapped
@@ -131,4 +133,35 @@ hi
 			t.Errorf("CertIdentity = %q, want empty when CertIdentityRegexp is set", opts.CertIdentity)
 		}
 	})
+}
+
+// TestNew_IdentityFlagUsage confirms the identity flags' help describes the
+// committer-email default instead of cosign's "must be set" text, which
+// stopped being true for gitsign verify when defaultCertIdentity was added.
+func TestNew_IdentityFlagUsage(t *testing.T) {
+	// The replacement depends on cosign's exact wording: if cosign rewords
+	// the sentence, fail here so the override gets updated.
+	cosignCmd := &cobra.Command{}
+	(&cosignopts.CertVerifyOptions{}).AddFlags(cosignCmd)
+
+	cmd := New(nil)
+	for _, name := range []string{"certificate-identity", "certificate-identity-regexp"} {
+		cf := cosignCmd.Flags().Lookup(name)
+		if cf == nil || !strings.Contains(cf.Usage, cosignIdentityRequiredUsage) {
+			t.Fatalf("cosign's --%s usage no longer contains %q; update the override in New", name, cosignIdentityRequiredUsage)
+		}
+		f := cmd.Flags().Lookup(name)
+		if f == nil {
+			t.Fatalf("flag --%s not found", name)
+		}
+		if strings.Contains(f.Usage, "must be set") {
+			t.Errorf("--%s usage still says an identity flag must be set: %q", name, f.Usage)
+		}
+		if !strings.Contains(f.Usage, identityDefaultUsage) {
+			t.Errorf("--%s usage doesn't describe the committer email default: %q", name, f.Usage)
+		}
+	}
+	if !strings.Contains(cmd.Long, "committer email") {
+		t.Errorf("verify's long help doesn't describe the committer email default: %q", cmd.Long)
+	}
 }

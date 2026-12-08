@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -160,7 +161,12 @@ verify verifies a commit against a set of certificate claims.
 This should generally be used over git verify-commit, since verify will
 check the identity included in the signature's certificate.
 
-If no revision is specified, HEAD is used.`,
+If no revision is specified, HEAD is used.
+
+If neither --certificate-identity nor --certificate-identity-regexp is set,
+the certificate identity must match the commit's committer email. To require
+a different identity instead (for example, your GitHub noreply address),
+specify it with --certificate-identity.`,
 		RunE: func(_ *cobra.Command, args []string) error {
 			// Simulate unknown flag errors.
 			if o.Cert != "" {
@@ -185,5 +191,21 @@ If no revision is specified, HEAD is used.`,
 	_ = cmd.Flags().MarkHidden("ca-intermediates")
 	_ = cmd.Flags().MarkHidden("ca-roots")
 
+	// The identity flags are optional here: without them, the committer
+	// email is used (see defaultCertIdentity). cosign's usage text says one
+	// of them must be set, so swap that sentence for the default.
+	for _, name := range []string{"certificate-identity", "certificate-identity-regexp"} {
+		if f := cmd.Flags().Lookup(name); f != nil {
+			f.Usage = strings.Replace(f.Usage, cosignIdentityRequiredUsage, identityDefaultUsage, 1)
+		}
+	}
+
 	return cmd
 }
+
+const (
+	// cosignIdentityRequiredUsage is the sentence cosign's CertVerifyOptions
+	// ends both identity flags' usage with.
+	cosignIdentityRequiredUsage = "Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows."
+	identityDefaultUsage        = "If neither --certificate-identity nor --certificate-identity-regexp is set, the commit's committer email is used."
+)
