@@ -166,7 +166,7 @@ Commits can be verified using `gitsign verify`:
 $ gitsign verify --certificate-identity=billy@chainguard.dev --certificate-oidc-issuer=https://accounts.google.com HEAD
 tlog index: 16072348
 gitsign: Signature made using certificate ID 0xa6c178d9292f70eb5c4ad9e274ead0158e75e484 | CN=sigstore-intermediate,O=sigstore.dev
-gitsign: Good signature from [billy@chainguard.dev](https://accounts.google.com)
+gitsign: Good signature from billy@chainguard.dev (https://accounts.google.com)
 Validated Git signature: true
 Validated Rekor entry: true
 Validated Certificate claims: true
@@ -188,7 +188,7 @@ Using these commands will still work, but a warning being displayed.
 $ git verify-commit HEAD
 tlog index: 16072349
 gitsign: Signature made using certificate ID 0xa6c178d9292f70eb5c4ad9e274ead0158e75e484 | CN=sigstore-intermediate,O=sigstore.dev
-gitsign: Good signature from [billy@chainguard.dev](https://accounts.google.com)
+gitsign: Good signature from billy@chainguard.dev (https://accounts.google.com)
 Validated Git signature: true
 Validated Rekor entry: true
 Validated Certificate claims: false

@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -139,7 +140,12 @@ func PrintSummary(w io.Writer, summary *git.VerificationSummary) {
 	fmt.Fprintf(w, "gitsign: Signature made using certificate ID 0x%s | %v\n", fpr, summary.Cert.Issuer) // nolint:errcheck
 
 	ce := cosign.CertExtensions{Cert: summary.Cert}
-	fmt.Fprintf(w, "gitsign: Good signature from %v(%s)\n", cryptoutils.GetSubjectAlternateNames(summary.Cert), ce.GetIssuer()) // nolint:errcheck
+	identity := strings.Join(cryptoutils.GetSubjectAlternateNames(summary.Cert), ", ")
+	if issuer := ce.GetIssuer(); issuer != "" {
+		fmt.Fprintf(w, "gitsign: Good signature from %s (%s)\n", identity, issuer) // nolint:errcheck
+	} else {
+		fmt.Fprintf(w, "gitsign: Good signature from %s\n", identity) // nolint:errcheck
+	}
 
 	for _, c := range summary.Claims {
 		fmt.Fprintf(w, "%s: %t\n", string(c.Key), c.Value) // nolint:errcheck
