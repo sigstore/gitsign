@@ -15,14 +15,26 @@
 package verify
 
 import (
+	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/asn1"
 	"errors"
 	"io"
+	"math/big"
+	"net/url"
+	"strings"
 	"testing"
+	"time"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	cosignopts "github.com/sigstore/cosign/v3/cmd/cosign/cli/options"
 	"github.com/sigstore/gitsign/pkg/git"
+	"github.com/sigstore/rekor/pkg/generated/models"
 )
 
 // TestRun_RejectsUnsupportedSignatureType confirms the sentinel is wrapped
@@ -131,4 +143,93 @@ hi
 			t.Errorf("CertIdentity = %q, want empty when CertIdentityRegexp is set", opts.CertIdentity)
 		}
 	})
+}
+
+// oidcIssuerOID is Fulcio's OIDC issuer extension, which
+// cosign.CertExtensions.GetIssuer reads.
+var oidcIssuerOID = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 57264, 1, 1}
+
+func testCert(t *testing.T, emails []string, uris []string, issuer string) *x509.Certificate {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatalf("GenerateKey: %v", err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber:   big.NewInt(1),
+		Subject:        pkix.Name{CommonName: "test"},
+		NotBefore:      time.Now().Add(-time.Hour),
+		NotAfter:       time.Now().Add(time.Hour),
+		EmailAddresses: emails,
+	}
+	if issuer != "" {
+		tmpl.ExtraExtensions = []pkix.Extension{
+			{Id: oidcIssuerOID, Value: []byte(issuer)},
+		}
+	}
+	for _, u := range uris {
+		parsed, err := url.Parse(u)
+		if err != nil {
+			t.Fatalf("url.Parse(%q): %v", u, err)
+		}
+		tmpl.URIs = append(tmpl.URIs, parsed)
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatalf("CreateCertificate: %v", err)
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatalf("ParseCertificate: %v", err)
+	}
+	return cert
+}
+
+func TestPrintSummary_GoodSignatureLine(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		emails []string
+		uris   []string
+		issuer string
+		want   string
+	}{
+		{
+			name:   "single email",
+			emails: []string{"user@example.com"},
+			issuer: "https://github.com/login/oauth",
+			want:   "gitsign: Good signature from user@example.com (https://github.com/login/oauth)\n",
+		},
+		{
+			name:   "multiple SANs",
+			emails: []string{"user@example.com"},
+			uris:   []string{"https://github.com/org/repo/.github/workflows/release.yml@refs/heads/main"},
+			issuer: "https://token.actions.githubusercontent.com",
+			want:   "gitsign: Good signature from user@example.com, https://github.com/org/repo/.github/workflows/release.yml@refs/heads/main (https://token.actions.githubusercontent.com)\n",
+		},
+		{
+			name:   "no issuer extension",
+			emails: []string{"user@example.com"},
+			want:   "gitsign: Good signature from user@example.com\n",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			idx := int64(42)
+			summary := &git.VerificationSummary{
+				Cert:     testCert(t, tc.emails, tc.uris, tc.issuer),
+				LogEntry: &models.LogEntryAnon{LogIndex: &idx},
+			}
+			var buf bytes.Buffer
+			PrintSummary(&buf, summary)
+
+			var got string
+			for _, line := range strings.SplitAfter(buf.String(), "\n") {
+				if strings.HasPrefix(line, "gitsign: Good signature from ") {
+					got = line
+				}
+			}
+			if got != tc.want {
+				t.Errorf("Good signature line:\n got: %q\nwant: %q\nfull output:\n%s", got, tc.want, buf.String())
+			}
+		})
+	}
 }
