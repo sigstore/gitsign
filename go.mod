@@ -12,7 +12,7 @@ require (
 	github.com/go-git/go-git/v5 v5.19.4
 	github.com/go-openapi/runtime v0.33.6
 	github.com/go-openapi/strfmt v0.27.5
-	github.com/go-openapi/swag/conv v0.29.3
+	github.com/go-openapi/swag/conv v0.30.1
 	github.com/godbus/dbus v4.1.0+incompatible
 	github.com/google/go-cmp v0.7.0
 	github.com/in-toto/attestation v1.2.0
@@ -148,7 +148,7 @@ require (
 	github.com/go-openapi/swag/netutils v0.29.2 // indirect
 	github.com/go-openapi/swag/pools v0.29.3 // indirect
 	github.com/go-openapi/swag/stringutils v0.29.3 // indirect
-	github.com/go-openapi/swag/typeutils v0.29.3 // indirect
+	github.com/go-openapi/swag/typeutils v0.30.1 // indirect
 	github.com/go-openapi/swag/yamlutils v0.29.2 // indirect
 	github.com/go-openapi/validate v1.0.3 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
