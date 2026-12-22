@@ -113,7 +113,7 @@ type TagSig struct {
 // or gpgsig-sha256 headers, because either is ambiguous about which
 // signature to extract.
 func SplitCommit(r io.Reader) (*CommitSig, error) {
-	scanner := newRawObjectScanner(r)
+	scanner := newRawLineScanner(r)
 
 	var (
 		payloadBuf bytes.Buffer
@@ -127,17 +127,19 @@ func SplitCommit(r io.Reader) (*CommitSig, error) {
 	)
 
 	for scanner.Scan() {
-		line := scanner.Bytes()
+		rawLine := scanner.Bytes()
+		line, hasLF := bytes.CutSuffix(rawLine, []byte{'\n'})
 
 		if inBody {
-			payloadBuf.Write(line)
-			payloadBuf.WriteByte('\n')
+			payloadBuf.Write(rawLine)
 			continue
 		}
 
 		if len(line) == 0 {
 			// Blank line terminates the header section.
-			payloadBuf.WriteByte('\n')
+			if hasLF {
+				payloadBuf.WriteByte('\n')
+			}
 			inBody = true
 			activeSig = nil
 			continue
@@ -181,8 +183,7 @@ func SplitCommit(r io.Reader) (*CommitSig, error) {
 			activeSig.Write(line[len(gpgsigPrefix):])
 			activeSig.WriteByte('\n')
 		default:
-			payloadBuf.Write(line)
-			payloadBuf.WriteByte('\n')
+			payloadBuf.Write(rawLine)
 		}
 	}
 	if err := scanner.Err(); err != nil {
@@ -245,7 +246,7 @@ func JoinCommit(c *CommitSig) ([]byte, error) {
 // signatures (gpgsig, gpgsig-sha256) are stripped from the header section
 // the same way SplitCommit does.
 func SplitTag(r io.Reader) (*TagSig, error) {
-	scanner := newRawObjectScanner(r)
+	scanner := newRawLineScanner(r)
 
 	var (
 		payloadBuf   bytes.Buffer
@@ -257,7 +258,8 @@ func SplitTag(r io.Reader) (*TagSig, error) {
 	)
 
 	for scanner.Scan() {
-		line := scanner.Bytes()
+		rawLine := scanner.Bytes()
+		line, hasLF := bytes.CutSuffix(rawLine, []byte{'\n'})
 
 		if inBody {
 			switch {
@@ -266,20 +268,19 @@ func SplitTag(r io.Reader) (*TagSig, error) {
 				// payload (it wasn't the trailing block) and start fresh.
 				payloadBuf.Write(inBodySigBuf.Bytes())
 				inBodySigBuf.Reset()
-				inBodySigBuf.Write(line)
-				inBodySigBuf.WriteByte('\n')
+				inBodySigBuf.Write(rawLine)
 			case inBodySigBuf.Len() > 0:
-				inBodySigBuf.Write(line)
-				inBodySigBuf.WriteByte('\n')
+				inBodySigBuf.Write(rawLine)
 			default:
-				payloadBuf.Write(line)
-				payloadBuf.WriteByte('\n')
+				payloadBuf.Write(rawLine)
 			}
 			continue
 		}
 
 		if len(line) == 0 {
-			payloadBuf.WriteByte('\n')
+			if hasLF {
+				payloadBuf.WriteByte('\n')
+			}
 			inBody = true
 			activeSig = nil
 			continue
@@ -310,8 +311,7 @@ func SplitTag(r io.Reader) (*TagSig, error) {
 			activeSig.Write(line[len(gpgsigPrefix):])
 			activeSig.WriteByte('\n')
 		default:
-			payloadBuf.Write(line)
-			payloadBuf.WriteByte('\n')
+			payloadBuf.Write(rawLine)
 		}
 	}
 	if err := scanner.Err(); err != nil {
@@ -403,6 +403,26 @@ func newRawObjectScanner(r io.Reader) *bufio.Scanner {
 		}
 		if i := bytes.IndexByte(data, '\n'); i >= 0 {
 			return i + 1, data[:i], nil
+		}
+		if atEOF {
+			return len(data), data, nil
+		}
+		return 0, nil, nil
+	})
+	return s
+}
+
+// newRawLineScanner splits on '\n' while keeping any trailing '\r' and the
+// terminating '\n' intact so callers preserve whether the final byte at EOF
+// was a newline.
+func newRawLineScanner(r io.Reader) *bufio.Scanner {
+	s := bufio.NewScanner(r)
+	s.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+		if atEOF && len(data) == 0 {
+			return 0, nil, nil
+		}
+		if i := bytes.IndexByte(data, '\n'); i >= 0 {
+			return i + 1, data[:i+1], nil
 		}
 		if atEOF {
 			return len(data), data, nil
