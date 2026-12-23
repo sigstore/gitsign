@@ -50,7 +50,9 @@ func (o *options) AddFlags(cmd *cobra.Command) {
 }
 
 func (o *options) Run(ctx context.Context) error {
-	repo, err := git.PlainOpen(".")
+	repo, err := git.PlainOpenWithOptions(".", &git.PlainOpenOptions{
+		EnableDotGitCommonDir: true,
+	})
 	if err != nil {
 		return fmt.Errorf("error opening repo: %w", err)
 	}
